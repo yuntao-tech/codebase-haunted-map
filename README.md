@@ -7,7 +7,7 @@
 [![Next.js 16 + React Flow + ELK](https://img.shields.io/badge/Stack-Next.js%2016%20%7C%20React%20Flow%20%7C%20ELK-0f172a?style=for-the-badge)](https://nextjs.org)
 [![Zero-Auth · No-Clone](https://img.shields.io/badge/Experience-Zero--Auth%20%C2%B7%20No--Clone-10b981?style=for-the-badge)](#-quick-start-macos-zsh--linux)
 
-- **Live Demo:** `[Deploy URL — update after Vercel deploy]`
+- **Live Demo:** https://codebase-haunted-map-280172256229.us-central1.run.app (Google Cloud Run · `us-central1`)
 - **2-Min Demo Video:** `[YouTube Public URL — update after upload]`
 - **Kiro Workflow Artifacts:** [`/.kiro/steering`](./.kiro/steering) · [`/.kiro/specs`](./.kiro/specs) · [`/.kiro/hooks`](./.kiro/hooks)
 
