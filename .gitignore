@@ -28,6 +28,9 @@ yarn-error.log*
 next-env.d.ts
 .vercel
 
+# Local demo video renders
+demo-video/
+
 # CRITICAL FOR KIROWEEN JUDGING:
 # Force keep /.kiro directory tracked in the public repository!
 !.kiro/
