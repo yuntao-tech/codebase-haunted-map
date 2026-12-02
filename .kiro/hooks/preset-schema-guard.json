@@ -1,0 +1,15 @@
+{
+  "name": "Preset Blueprint Schema Sync Guard",
+  "description": "Ensures built-in 1-click preset JSON files in public/presets/ stay 100% valid whenever CastleBlueprintSchema in src/lib/schema.ts is updated.",
+  "trigger": {
+    "type": "onFileSave",
+    "patterns": [
+      "src/lib/schema.ts",
+      "public/presets/*.json"
+    ]
+  },
+  "action": {
+    "type": "agentPrompt",
+    "prompt": "Verify that all JSON files in public/presets/ strictly conform to CastleBlueprintSchema in src/lib/schema.ts, ensuring ghostRoast stays under 25 English words and every haunted room includes complete EARS requirements.md, design.md, and tasks.md."
+  }
+}

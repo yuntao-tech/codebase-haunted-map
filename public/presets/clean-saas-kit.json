@@ -1,0 +1,146 @@
+{
+  "repoFullName": "indie-dev/clean-saas-kit",
+  "defaultBranch": "main",
+  "summary": {
+    "en": "Modern multi-tenant SaaS starter kit—almost spotless! Exorcise the final migration crypt to reach 100% illumination.",
+    "zh": "现代多租户 SaaS 脚手架仓库——几乎一尘不染！驱魔最后 1 个迁移脚本墓穴即可触发 100% 全堡点亮彩蛋。"
+  },
+  "wings": [
+    {
+      "id": "wing-workspace",
+      "title": {
+        "en": "Wing I · Tenant Workspace",
+        "zh": "侧翼 I · 租户工作台域"
+      },
+      "purpose": {
+        "en": "Manages SSO authentication, organization seats, and recurring subscription billing.",
+        "zh": "负责 SSO 单点登录、团队席位管理与周期订阅账单。"
+      }
+    },
+    {
+      "id": "wing-engine",
+      "title": {
+        "en": "Wing II · Core API & Data Engine",
+        "zh": "侧翼 II · 核心引擎与数据域"
+      },
+      "purpose": {
+        "en": "Routes authenticated API traffic and runs database schema migrations.",
+        "zh": "负责鉴权 API 边缘路由分发与数据库结构迁移脚本。"
+      }
+    }
+  ],
+  "rooms": [
+    {
+      "id": "room-sso",
+      "wingId": "wing-workspace",
+      "name": {
+        "en": "SSO Gatehouse",
+        "zh": "单点登录室"
+      },
+      "status": "healthy",
+      "isNewGhostInPr": false,
+      "metrics": {
+        "loc": 210,
+        "testCount": 18,
+        "circularDeps": 0,
+        "files": [
+          "src/sso/authProvider.ts"
+        ]
+      },
+      "ghostType": null,
+      "ghostRoast": null,
+      "kiroSpec": null
+    },
+    {
+      "id": "room-subscription",
+      "wingId": "wing-workspace",
+      "name": {
+        "en": "Subscription Hall",
+        "zh": "订阅账单室"
+      },
+      "status": "healthy",
+      "isNewGhostInPr": false,
+      "metrics": {
+        "loc": 290,
+        "testCount": 12,
+        "circularDeps": 0,
+        "files": [
+          "src/billing/subscriptionSync.ts"
+        ]
+      },
+      "ghostType": null,
+      "ghostRoast": null,
+      "kiroSpec": null
+    },
+    {
+      "id": "room-edge-router",
+      "wingId": "wing-engine",
+      "name": {
+        "en": "Edge Router",
+        "zh": "边缘路由室"
+      },
+      "status": "healthy",
+      "isNewGhostInPr": false,
+      "metrics": {
+        "loc": 190,
+        "testCount": 15,
+        "circularDeps": 0,
+        "files": [
+          "src/api/edgeRouter.ts"
+        ]
+      },
+      "ghostType": null,
+      "ghostRoast": null,
+      "kiroSpec": null
+    },
+    {
+      "id": "room-migration-crypt",
+      "wingId": "wing-engine",
+      "name": {
+        "en": "Seed Script Crypt",
+        "zh": "迁移脚本墓穴"
+      },
+      "status": "haunted",
+      "isNewGhostInPr": false,
+      "metrics": {
+        "loc": 890,
+        "testCount": 0,
+        "circularDeps": 0,
+        "files": [
+          "scripts/giantMigration.ts"
+        ]
+      },
+      "ghostType": "untested",
+      "ghostRoast": {
+        "en": "I fire 890 lines of raw SQL drops without transactions or tests—one typo and production vanishes!",
+        "zh": "我裸跑 890 行无事务、零单测的 SQL 脚本，手滑一个字符生产库直接蒸发！"
+      },
+      "kiroSpec": {
+        "slug": "safe-migration-runner",
+        "requirementsMd": "# Requirements: Transaction-Safe Migration Runner\n\n## User Story\nAs a SaaS maintainer, I want database migrations split into versioned transactional steps with dry-run validation, so that a failed schema change never corrupts production tenant data.\n\n## Acceptance Criteria (EARS)\n- **WHEN** a database migration batch executes, **THE SYSTEM SHALL** run each numbered migration inside a rollback-safe transaction and record its checksum in `schema_migrations`.\n- **IF** any DDL or DML step throws an error during execution, **THEN THE SYSTEM SHALL** roll back the entire step and halt subsequent migrations.\n- **WHEN** `--dry-run` is passed, **THE SYSTEM SHALL** validate SQL syntax and pending migration order without mutating live tables.",
+        "designMd": "# Design: Versioned Migration Runner\n\n## Current Bottleneck\n`scripts/giantMigration.ts` (890 LOC, 0 tests) executes raw `DROP`/`ALTER` statements sequentially without transactions, idempotency guards, or checksum tracking.\n\n## Target Module Boundaries\n1. `src/db/migrationRunner.ts` (Transactional executor with checksum lock)\n2. `src/db/migrations/001_*.ts` (Small numbered idempotent steps)\n3. `scripts/runMigrations.ts` (Thin CLI entrypoint preserving `pnpm db:migrate`)\n\n```ts\nexport interface MigrationStep {\n  id: string;\n  checksum: string;\n  up(tx: SqlTransaction): Promise<void>;\n}\n\nexport interface MigrationRunResult {\n  appliedIds: string[];\n  dryRun: boolean;\n}\n```",
+        "tasksMd": "# Tasks\n\n- [ ] 1. Add in-memory SQLite characterization tests verifying transaction rollback on injected SQL errors.\n- [ ] 2. Implement `src/db/migrationRunner.ts` with `schema_migrations` checksum tracking and `--dry-run` mode.\n- [ ] 3. Split `scripts/giantMigration.ts` into numbered idempotent files under `src/db/migrations/`.\n- [ ] 4. Wire `scripts/runMigrations.ts` to the new runner and verify clean zero-diff re-runs."
+      }
+    }
+  ],
+  "corridors": [
+    {
+      "id": "c-1",
+      "source": "room-sso",
+      "target": "room-subscription",
+      "bidirectionalCircular": false
+    },
+    {
+      "id": "c-2",
+      "source": "room-sso",
+      "target": "room-edge-router",
+      "bidirectionalCircular": false
+    },
+    {
+      "id": "c-3",
+      "source": "room-edge-router",
+      "target": "room-migration-crypt",
+      "bidirectionalCircular": false
+    }
+  ]
+}

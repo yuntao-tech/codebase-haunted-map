@@ -1,0 +1,34 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# Next.js build output
+/.next/
+/out/
+/build
+
+# macOS system files
+.DS_Store
+*.pem
+
+# Debug logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Local secrets & environment variables — NEVER COMMIT
+.env
+.env.*
+!.env.example
+
+# TypeScript & Vercel
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+
+# CRITICAL FOR KIROWEEN JUDGING:
+# Force keep /.kiro directory tracked in the public repository!
+!.kiro/
+!.kiro/**

@@ -1,0 +1,16 @@
+{
+  "name": "API Key Exorcist Guard",
+  "description": "Automatically inspects modified source and preset files on save to prevent accidental hardcoded GitHub tokens or LLM API keys from entering the public repository.",
+  "trigger": {
+    "type": "onFileSave",
+    "patterns": [
+      "src/**/*.{ts,tsx,js,json}",
+      "public/**/*.json",
+      ".env.example"
+    ]
+  },
+  "action": {
+    "type": "agentPrompt",
+    "prompt": "Inspect the saved file for any hardcoded secrets, real API keys (such as ghp_*, github_pat_*, sk-*, AIza*), or accidental NEXT_PUBLIC_ secret exposure. If detected, alert me with a playful 1-line ghost warning and refactor the code to read strictly from server-side process.env."
+  }
+}

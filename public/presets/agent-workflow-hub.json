@@ -1,0 +1,238 @@
+{
+  "repoFullName": "orbit-labs/agent-workflow-hub",
+  "defaultBranch": "main",
+  "prBranchName": "feat/recursive-tools",
+  "summary": {
+    "en": "Multi-agent AI workflow orchestrator coordinating task planning, prompt compilation, tool execution, and trace evaluation.",
+    "zh": "多智能体 AI 工作流编排框架，涵盖任务规划、提示词编译、工具沙箱执行与向量记忆评测。"
+  },
+  "wings": [
+    {
+      "id": "wing-orchestration",
+      "title": {
+        "en": "Wing I · Agent Orchestrator",
+        "zh": "侧翼 I · 智能体编排中枢"
+      },
+      "purpose": {
+        "en": "Decomposes user goals into DAG steps and routes handoffs across specialist agents.",
+        "zh": "负责将复杂目标拆解为 DAG 执行计划，并调度多代理间的任务移交。"
+      }
+    },
+    {
+      "id": "wing-tooling",
+      "title": {
+        "en": "Wing II · Prompt & Tool Foundry",
+        "zh": "侧翼 II · 提示词与工具工坊"
+      },
+      "purpose": {
+        "en": "Compiles structured system prompts and executes external tool calls with retries.",
+        "zh": "负责结构化系统提示词编译与外部工具函数的参数校验、调用及重试。"
+      }
+    },
+    {
+      "id": "wing-memory",
+      "title": {
+        "en": "Wing III · Memory & Eval Tower",
+        "zh": "侧翼 III · 记忆与评测高塔"
+      },
+      "purpose": {
+        "en": "Persists semantic retrieval memory and grades agent execution traces.",
+        "zh": "负责向量上下文记忆检索与智能体执行轨迹的自动化质量评测。"
+      }
+    }
+  ],
+  "rooms": [
+    {
+      "id": "room-planner",
+      "wingId": "wing-orchestration",
+      "name": {
+        "en": "DAG Task Planner",
+        "zh": "任务规划室"
+      },
+      "status": "healthy",
+      "isNewGhostInPr": false,
+      "metrics": {
+        "loc": 340,
+        "testCount": 16,
+        "circularDeps": 0,
+        "files": [
+          "src/orchestrator/dagPlanner.ts"
+        ]
+      },
+      "ghostType": null,
+      "ghostRoast": null,
+      "kiroSpec": null
+    },
+    {
+      "id": "room-handoff-router",
+      "wingId": "wing-orchestration",
+      "name": {
+        "en": "Agent Handoff Router",
+        "zh": "代理移交路由室"
+      },
+      "status": "healthy",
+      "isNewGhostInPr": true,
+      "metrics": {
+        "loc": 410,
+        "testCount": 8,
+        "circularDeps": 0,
+        "files": [
+          "src/orchestrator/handoffRouter.ts"
+        ]
+      },
+      "ghostType": "untested",
+      "ghostRoast": {
+        "en": "PR feat/recursive-tools added unbounded agent handoffs with zero depth tests—watch your token bill melt!",
+        "zh": "PR 新加的递归工具移交没有深度上限和单测，小心把你的 Token 账单烧穿！"
+      },
+      "kiroSpec": {
+        "slug": "bounded-agent-handoff",
+        "requirementsMd": "# Requirements: Bounded Recursive Agent Handoffs\n\n## User Story\nAs an AI platform engineer, I want recursive agent-to-agent handoffs capped by a deterministic depth and token budget, so that cyclic tool retries cannot trigger runaway API costs.\n\n## Acceptance Criteria (EARS)\n- **WHEN** an agent initiates a nested handoff, **THE SYSTEM SHALL** increment `handoffDepth` and verify it remains `<= maxHandoffDepth` (default `5`).\n- **IF** `handoffDepth` exceeds `maxHandoffDepth` or cumulative token usage exceeds the configured budget, **THEN THE SYSTEM SHALL** abort recursion and return a structured `HandoffBudgetExceededError`.",
+        "designMd": "# Design: Guarded Handoff Policy\n\n## Current Bottleneck\n`feat/recursive-tools` adds direct recursive delegation inside `src/orchestrator/handoffRouter.ts` with no depth ceiling or unit tests.\n\n## Target Module Boundaries\nExtract a pure `HandoffBudgetGuard` policy under `src/orchestrator/handoffBudgetGuard.ts` injected into `handoffRouter.ts`.\n\n```ts\nexport interface HandoffBudget {\n  maxDepth: number;\n  maxTokens: number;\n}\n\nexport interface HandoffDecision {\n  allowed: boolean;\n  reason?: \"MAX_DEPTH_EXCEEDED\" | \"TOKEN_BUDGET_EXCEEDED\";\n}\n```",
+        "tasksMd": "# Tasks\n\n- [ ] 1. Write unit tests simulating infinite A->B->A handoff loops and token budget exhaustion.\n- [ ] 2. Implement pure `HandoffBudgetGuard` in `src/orchestrator/handoffBudgetGuard.ts`.\n- [ ] 3. Enforce `HandoffBudgetGuard` before dispatching recursive delegates in `handoffRouter.ts`."
+      }
+    },
+    {
+      "id": "room-prompt-compiler",
+      "wingId": "wing-tooling",
+      "name": {
+        "en": "Prompt Compiler",
+        "zh": "提示词编译室"
+      },
+      "status": "haunted",
+      "isNewGhostInPr": false,
+      "metrics": {
+        "loc": 1120,
+        "testCount": 0,
+        "circularDeps": 1,
+        "files": [
+          "src/prompts/promptCompiler.ts",
+          "src/prompts/templateRegistry.ts"
+        ]
+      },
+      "ghostType": "deadlock",
+      "ghostRoast": {
+        "en": "Tool Executor and I import each other in circles across 1,120 untested lines—one edit crashes every agent!",
+        "zh": "我和工具执行器互相循环引用还写满 1120 行零单测代码，一改全员罢工！"
+      },
+      "kiroSpec": {
+        "slug": "prompt-tool-cycle-break",
+        "requirementsMd": "# Requirements: Prompt Compiler & Tool Schema Decoupling\n\n## User Story\nAs an agent SDK developer, I want prompt compilation to depend only on static tool schema descriptors rather than runtime tool executors, so that prompt templates can be unit-tested in isolation without circular imports.\n\n## Acceptance Criteria (EARS)\n- **WHEN** `PromptCompiler` renders tool instructions into a system prompt, **THE SYSTEM SHALL** read immutable `ToolDescriptor` contracts from `src/contracts/tools.ts` with zero imports from `src/tools/toolExecutor.ts`.\n- **IF** a prompt template references an unregistered tool name, **THEN THE SYSTEM SHALL** fail fast with a typed `UnknownToolTemplateError` before invoking any LLM API.",
+        "designMd": "# Design: Shared Tool Descriptor Contract\n\n## Current Bottleneck\n`src/prompts/promptCompiler.ts` (1,120 LOC, 0 tests) imports `ToolExecutor` for schema reflection while `toolExecutor.ts` imports `PromptCompiler` to render retry prompts, forming a tight bidirectional cycle.\n\n## Target Module Boundaries\n1. `src/contracts/tools.ts` (Pure JSON-schema tool descriptors, zero runtime imports)\n2. `src/prompts/promptCompiler.ts` (Pure deterministic string/message builder)\n\n```ts\nexport interface ToolDescriptor {\n  name: string;\n  description: string;\n  inputJsonSchema: Record<string, unknown>;\n}\n\nexport interface CompiledPrompt {\n  system: string;\n  toolNames: string[];\n}\n```",
+        "tasksMd": "# Tasks\n\n- [ ] 1. Add characterization unit tests for prompt variable interpolation and unknown tool detection.\n- [ ] 2. Extract immutable `ToolDescriptor` interfaces into `src/contracts/tools.ts`.\n- [ ] 3. Refactor `src/prompts/promptCompiler.ts` to consume `ToolDescriptor[]` and delete the import of `toolExecutor.ts`.\n- [ ] 4. Verify zero circular dependencies between `src/prompts/` and `src/tools/`."
+      }
+    },
+    {
+      "id": "room-tool-executor",
+      "wingId": "wing-tooling",
+      "name": {
+        "en": "Tool Sandbox Executor",
+        "zh": "工具沙箱执行室"
+      },
+      "status": "haunted",
+      "isNewGhostInPr": false,
+      "metrics": {
+        "loc": 1580,
+        "testCount": 0,
+        "circularDeps": 1,
+        "files": [
+          "src/tools/toolExecutor.ts",
+          "src/tools/sandboxRunner.ts"
+        ]
+      },
+      "ghostType": "monolith",
+      "ghostRoast": {
+        "en": "1,580 lines of tool dispatch, retries, and Prompt Compiler imports with zero tests—who needs sandboxes?",
+        "zh": "1580 行零单测塞满工具调度、重试和反向引用，出了幻觉谁都拦不住！"
+      },
+      "kiroSpec": {
+        "slug": "tool-executor-decomposition",
+        "requirementsMd": "# Requirements: Tool Executor Modularization\n\n## User Story\nAs a reliability engineer, I want tool argument validation, timeout enforcement, and retry backoff isolated from prompt formatting, so that misbehaving external tools fail deterministically.\n\n## Acceptance Criteria (EARS)\n- **WHEN** an LLM invokes a registered tool, **THE SYSTEM SHALL** validate arguments against its `ToolDescriptor` schema and enforce a per-call timeout.\n- **IF** a tool throws a transient network error, **THEN THE SYSTEM SHALL** retry with bounded exponential backoff up to `maxRetries` without re-invoking `PromptCompiler`.\n- **IF** tool arguments fail schema validation, **THEN THE SYSTEM SHALL** return a structured validation payload without executing the handler.",
+        "designMd": "# Design: Layered Tool Execution Pipeline\n\n## Current Bottleneck\n`src/tools/toolExecutor.ts` (1,580 LOC, 0 tests) bundles schema checks, retry loops, sandbox spawning, and prompt formatting in one monolith.\n\n## Target Module Boundaries\n1. `src/tools/argValidator.ts` (Pure schema validator)\n2. `src/tools/retryPolicy.ts` (Deterministic backoff scheduler)\n3. `src/tools/toolExecutor.ts` (Thin coordinator keeping public `executeToolCall` signature intact)\n\n```ts\nexport interface ToolExecutionResult {\n  ok: boolean;\n  output?: unknown;\n  errorCode?: \"VALIDATION_ERROR\" | \"TIMEOUT\" | \"EXECUTION_FAILED\";\n  durationMs: number;\n}\n```",
+        "tasksMd": "# Tasks\n\n- [ ] 1. Add unit tests covering invalid tool arguments, execution timeouts, and bounded retry limits.\n- [ ] 2. Extract `src/tools/argValidator.ts` and `src/tools/retryPolicy.ts` from `toolExecutor.ts`.\n- [ ] 3. Remove runtime dependency on `promptCompiler.ts` by returning typed error payloads.\n- [ ] 4. Run full tool pipeline tests and confirm public `executeToolCall` compatibility."
+      }
+    },
+    {
+      "id": "room-vector-store",
+      "wingId": "wing-memory",
+      "name": {
+        "en": "Vector Memory Vault",
+        "zh": "向量记忆库"
+      },
+      "status": "healthy",
+      "isNewGhostInPr": false,
+      "metrics": {
+        "loc": 270,
+        "testCount": 14,
+        "circularDeps": 0,
+        "files": [
+          "src/memory/vectorStore.ts"
+        ]
+      },
+      "ghostType": null,
+      "ghostRoast": null,
+      "kiroSpec": null
+    },
+    {
+      "id": "room-eval-harness",
+      "wingId": "wing-memory",
+      "name": {
+        "en": "Trace Eval Grader",
+        "zh": "轨迹评测室"
+      },
+      "status": "haunted",
+      "isNewGhostInPr": false,
+      "metrics": {
+        "loc": 740,
+        "testCount": 0,
+        "circularDeps": 0,
+        "files": [
+          "src/evals/traceGrader.ts"
+        ]
+      },
+      "ghostType": "untested",
+      "ghostRoast": {
+        "en": "I grade every LLM workflow across 740 lines, yet nobody wrote a single test to grade me!",
+        "zh": "我写了 740 行代码给所有大模型流程打分，结果我自己一行单测都没有！"
+      },
+      "kiroSpec": {
+        "slug": "trace-grader-test-suite",
+        "requirementsMd": "# Requirements: Deterministic Trace Grader Verification\n\n## User Story\nAs an evaluation lead, I want rubric scoring separated from LLM judge network calls and covered by deterministic fixtures, so that eval score regressions reflect real model changes rather than grader bugs.\n\n## Acceptance Criteria (EARS)\n- **WHEN** `TraceGrader` evaluates a workflow trace, **THE SYSTEM SHALL** compute deterministic rule metrics (latency, tool errors, schema validity) before invoking optional LLM-as-judge rubrics.\n- **IF** the LLM judge API times out or returns malformed JSON, **THEN THE SYSTEM SHALL** preserve deterministic rule scores and flag `judgeStatus: \"degraded\"` instead of crashing the eval run.",
+        "designMd": "# Design: Split Rule Scorer & Judge Adapter\n\n## Current Bottleneck\n`src/evals/traceGrader.ts` (740 LOC, 0 tests) couples deterministic trace parsing directly to live LLM judge HTTP calls, making CI verification impossible.\n\n## Target Module Boundaries\n1. `src/evals/ruleScorer.ts` (Pure deterministic trace scoring)\n2. `src/evals/llmJudgeAdapter.ts` (Injectable judge client with timeout fallback)\n\n```ts\nexport interface TraceScoreReport {\n  deterministicScore: number;\n  judgeScore: number | null;\n  judgeStatus: \"ok\" | \"degraded\" | \"skipped\";\n}\n```",
+        "tasksMd": "# Tasks\n\n- [ ] 1. Create golden trace fixtures and unit tests covering valid runs, tool failures, and degraded judge responses.\n- [ ] 2. Extract pure `src/evals/ruleScorer.ts` from `traceGrader.ts`.\n- [ ] 3. Inject `LlmJudgeAdapter` with safe fallback handling into `traceGrader.ts`."
+      }
+    }
+  ],
+  "corridors": [
+    {
+      "id": "c-1",
+      "source": "room-planner",
+      "target": "room-handoff-router",
+      "bidirectionalCircular": false
+    },
+    {
+      "id": "c-2",
+      "source": "room-handoff-router",
+      "target": "room-prompt-compiler",
+      "bidirectionalCircular": false
+    },
+    {
+      "id": "c-3",
+      "source": "room-prompt-compiler",
+      "target": "room-tool-executor",
+      "bidirectionalCircular": true
+    },
+    {
+      "id": "c-4",
+      "source": "room-tool-executor",
+      "target": "room-vector-store",
+      "bidirectionalCircular": false
+    },
+    {
+      "id": "c-5",
+      "source": "room-tool-executor",
+      "target": "room-eval-harness",
+      "bidirectionalCircular": false
+    }
+  ]
+}

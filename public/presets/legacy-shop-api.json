@@ -1,0 +1,237 @@
+{
+  "repoFullName": "acme-corp/legacy-shop-api",
+  "defaultBranch": "main",
+  "prBranchName": "feat/quick-pay",
+  "summary": {
+    "en": "Multi-tenant e-commerce backend handling user auth, Stripe checkout, order fulfillment, and webhook notifications.",
+    "zh": "支持多租户的电商核心后端，涵盖登录鉴权、Stripe 支付结算、订单状态流转与消息通知。"
+  },
+  "wings": [
+    {
+      "id": "wing-auth",
+      "title": {
+        "en": "Wing I · Auth Gatehouse",
+        "zh": "侧翼 I · 迎宾鉴权厅"
+      },
+      "purpose": {
+        "en": "Verifies user identity, JWT sessions, and role-based access guards.",
+        "zh": "负责用户身份核验、JWT 会话签发与接口角色权限守卫。"
+      }
+    },
+    {
+      "id": "wing-billing",
+      "title": {
+        "en": "Wing II · Billing & Order Vault",
+        "zh": "侧翼 II · 交易与履约金库"
+      },
+      "purpose": {
+        "en": "Processes cart tax calculation, Stripe charges, refunds, and order state transitions.",
+        "zh": "负责税费计算、Stripe 收银扣款、退款对账与订单状态机流转。"
+      }
+    },
+    {
+      "id": "wing-infra",
+      "title": {
+        "en": "Wing III · Belltower & Crypt",
+        "zh": "侧翼 III · 传讯钟楼与地下室"
+      },
+      "purpose": {
+        "en": "Dispatches email/webhook alerts and houses shared helper utilities.",
+        "zh": "负责邮件与 Webhook 异步通知推送，以及全站公共工具函数。"
+      }
+    }
+  ],
+  "rooms": [
+    {
+      "id": "room-login",
+      "wingId": "wing-auth",
+      "name": {
+        "en": "Session Issuer",
+        "zh": "会话签发室"
+      },
+      "status": "healthy",
+      "isNewGhostInPr": false,
+      "metrics": {
+        "loc": 310,
+        "testCount": 14,
+        "circularDeps": 0,
+        "files": [
+          "src/auth/sessionIssuer.ts"
+        ]
+      },
+      "ghostType": null,
+      "ghostRoast": null,
+      "kiroSpec": null
+    },
+    {
+      "id": "room-rbac",
+      "wingId": "wing-auth",
+      "name": {
+        "en": "Permission Guard",
+        "zh": "权限守卫室"
+      },
+      "status": "healthy",
+      "isNewGhostInPr": true,
+      "metrics": {
+        "loc": 240,
+        "testCount": 9,
+        "circularDeps": 0,
+        "files": [
+          "src/auth/rbacGuard.ts"
+        ]
+      },
+      "ghostType": "untested",
+      "ghostRoast": {
+        "en": "PR #42 just bypassed my admin token check with a 420-line shortcut and zero tests!",
+        "zh": "新提交的 PR #42 塞进 420 行快捷免检逻辑还零单测，后台大门正在漏风！"
+      },
+      "kiroSpec": {
+        "slug": "rbac-pr-hardening",
+        "requirementsMd": "# Requirements: RBAC Guard Hardening\n\n## User Story\nAs a security maintainer, I want quick-pay checkout tokens to pass strict tenant-scope verification before write access is granted, so that PR shortcuts cannot leak cross-tenant billing permissions.\n\n## Acceptance Criteria (EARS)\n- **WHEN** a quick-pay checkout token is validated, **THE SYSTEM SHALL** enforce tenant scope isolation before granting write access.\n- **IF** token signature or scope claims are missing, **THEN THE SYSTEM SHALL** reject the request with HTTP 403 and emit a structured audit log entry.",
+        "designMd": "# Design: Scoped Quick-Pay Verifier\n\n## Current Bottleneck\n`src/auth/rbacGuard.ts` on branch `feat/quick-pay` adds an inline 420-line bypass branch that skips tenant scope checks and lacks regression coverage.\n\n## Target Module Boundaries\nExtract `QuickPayScopeValidator` under `src/auth/validators/quickPayScopeValidator.ts` while keeping the public `enforceRbacGuard` middleware signature unchanged.\n\n```ts\nexport interface QuickPayTokenClaims {\n  tenantId: string;\n  scopes: readonly string[];\n  expiresAt: number;\n}\n\nexport interface QuickPayScopeValidator {\n  validate(token: string, expectedTenantId: string): Promise<QuickPayTokenClaims>;\n}\n```",
+        "tasksMd": "# Tasks\n\n- [ ] 1. Add characterization unit tests reproducing cross-tenant quick-pay token rejection and missing scope claims.\n- [ ] 2. Extract pure `QuickPayScopeValidator` module under `src/auth/validators/quickPayScopeValidator.ts`.\n- [ ] 3. Re-enable strict middleware guard chain in `src/auth/rbacGuard.ts` without breaking existing callers.\n- [ ] 4. Verify all auth middleware tests pass with zero skipped tenant assertions."
+      }
+    },
+    {
+      "id": "room-payment",
+      "wingId": "wing-billing",
+      "name": {
+        "en": "Payment Vault",
+        "zh": "支付结算室"
+      },
+      "status": "haunted",
+      "isNewGhostInPr": false,
+      "metrics": {
+        "loc": 1840,
+        "testCount": 0,
+        "circularDeps": 1,
+        "files": [
+          "src/billing/paymentService.ts",
+          "src/billing/stripeRawHandler.ts"
+        ]
+      },
+      "ghostType": "monolith",
+      "ghostRoast": {
+        "en": "I cram 1,840 lines of tax and Stripe math into one file with zero tests—touch me and everything's free!",
+        "zh": "我把 1840 行算税和扣款逻辑全挤在一个零单测文件里，改错一行全站免单！"
+      },
+      "kiroSpec": {
+        "slug": "payment-vault-split",
+        "requirementsMd": "# Requirements: Payment Vault Modularization\n\n## User Story\nAs a billing maintainer, I want tax calculation, Stripe SDK calls, and order settlement events separated into testable modules, so that pricing changes never silently break live checkouts.\n\n## Acceptance Criteria (EARS)\n- **WHEN** checkout calculation runs, **THE SYSTEM SHALL** compute taxes and discounts via a pure deterministic `PricingEngine` with >=90% unit test coverage.\n- **WHEN** payment capture succeeds or fails, **THE SYSTEM SHALL** emit a domain event `PaymentSettledEvent` instead of directly mutating `OrderStateService`.\n- **IF** Stripe webhook signature verification fails, **THEN THE SYSTEM SHALL** abort processing before touching ledger records.",
+        "designMd": "# Design: Event-Driven Payment Split\n\n## Current Bottleneck\n`src/billing/paymentService.ts` (1,840 LOC, 0 unit tests) mixes tax rounding, raw Stripe SDK I/O, and direct imports of `src/orders/orderStateMachine.ts`, creating a bidirectional deadlock.\n\n## Target Module Boundaries\n1. `src/billing/pricingEngine.ts` (Pure tax/discount math, zero I/O)\n2. `src/billing/stripeGateway.ts` (Isolated Stripe SDK & webhook adapter)\n3. `src/billing/paymentEvents.ts` (Typed event publisher breaking the circular import)\n\n```ts\nexport interface PricingBreakdown {\n  subtotalCents: number;\n  taxCents: number;\n  discountCents: number;\n  totalCents: number;\n}\n\nexport interface PaymentSettledEvent {\n  orderId: string;\n  paymentIntentId: string;\n  status: \"succeeded\" | \"failed\";\n  settledAtIso: string;\n}\n```",
+        "tasksMd": "# Tasks\n\n- [ ] 1. Write characterization unit tests covering tax brackets, coupon stacking, and webhook signature failures.\n- [ ] 2. Extract pure `pricingEngine.ts` from `src/billing/paymentService.ts` while preserving public `captureCheckout` exports.\n- [ ] 3. Isolate Stripe SDK calls into `src/billing/stripeGateway.ts` and publish `PaymentSettledEvent` via `paymentEvents.ts`.\n- [ ] 4. Sever direct import of `orderStateMachine.ts` and verify zero circular dependencies."
+      }
+    },
+    {
+      "id": "room-order",
+      "wingId": "wing-billing",
+      "name": {
+        "en": "Order State Machine",
+        "zh": "订单状态机房"
+      },
+      "status": "haunted",
+      "isNewGhostInPr": false,
+      "metrics": {
+        "loc": 960,
+        "testCount": 2,
+        "circularDeps": 1,
+        "files": [
+          "src/orders/orderStateMachine.ts"
+        ]
+      },
+      "ghostType": "deadlock",
+      "ghostRoast": {
+        "en": "Payment Vault and I import each other in an endless death loop—pull one thread and we both crash!",
+        "zh": "我和支付结算室互相循环 import 锁死了，动一边两边一起崩给你看！"
+      },
+      "kiroSpec": {
+        "slug": "order-cycle-break",
+        "requirementsMd": "# Requirements: Order State Decoupling\n\n## User Story\nAs a backend engineer, I want the order state machine to react to payment domain events through a shared contract, so that order transitions no longer depend circularly on billing implementation files.\n\n## Acceptance Criteria (EARS)\n- **WHEN** `PaymentSettledEvent` is received, **THE SYSTEM SHALL** transition order status from `PENDING` to `PAID` idempotently.\n- **IF** a duplicate `PaymentSettledEvent` arrives for an already `PAID` order, **THEN THE SYSTEM SHALL** ignore the duplicate without mutating ledger timestamps.\n- **WHEN** `src/orders/` modules are compiled, **THE SYSTEM SHALL** maintain zero direct imports back to `src/billing/paymentService.ts`.",
+        "designMd": "# Design: Unidirectional Domain Dependency\n\n## Current Bottleneck\n`src/orders/orderStateMachine.ts` (960 LOC) imports `paymentService.capture()` directly while `paymentService.ts` imports `OrderStateMachine`, creating a brittle initialization cycle.\n\n## Target Module Boundaries\nExtract shared DTO contracts into `src/contracts/billing.ts` and inject an event subscriber interface so dependencies flow strictly one way.\n\n```ts\nexport type OrderStatus = \"PENDING\" | \"PAID\" | \"FAILED\" | \"REFUNDED\";\n\nexport interface OrderTransitionHandler {\n  onPaymentSettled(event: { orderId: string; status: \"succeeded\" | \"failed\" }): Promise<OrderStatus>;\n}\n```",
+        "tasksMd": "# Tasks\n\n- [ ] 1. Add characterization and idempotency unit tests for `PENDING -> PAID` and duplicate event handling.\n- [ ] 2. Create shared DTO contract file `src/contracts/billing.ts` with zero runtime imports.\n- [ ] 3. Refactor `orderStateMachine.ts` to subscribe to `PaymentSettledEvent` and remove circular imports to `src/billing/`.\n- [ ] 4. Run full billing and order test suites to verify backward-compatible transitions."
+      }
+    },
+    {
+      "id": "room-notify",
+      "wingId": "wing-infra",
+      "name": {
+        "en": "Webhook Belltower",
+        "zh": "传讯推送钟楼"
+      },
+      "status": "healthy",
+      "isNewGhostInPr": false,
+      "metrics": {
+        "loc": 280,
+        "testCount": 11,
+        "circularDeps": 0,
+        "files": [
+          "src/notify/webhookDispatcher.ts"
+        ]
+      },
+      "ghostType": null,
+      "ghostRoast": null,
+      "kiroSpec": null
+    },
+    {
+      "id": "room-utils",
+      "wingId": "wing-infra",
+      "name": {
+        "en": "Legacy Utils Crypt",
+        "zh": "祖传工具墓穴"
+      },
+      "status": "haunted",
+      "isNewGhostInPr": false,
+      "metrics": {
+        "loc": 1420,
+        "testCount": 1,
+        "circularDeps": 0,
+        "files": [
+          "src/common/megaUtils.ts"
+        ]
+      },
+      "ghostType": "legacy_crypt",
+      "ghostRoast": {
+        "en": "Twenty-seven FIXMEs and three different date formatters live in my basement since 2023—send help!",
+        "zh": "地下室塞了 27 个 FIXME 和三套不同的日期格式化函数，两年没人敢打扫了！"
+      },
+      "kiroSpec": {
+        "slug": "utils-crypt-cleanup",
+        "requirementsMd": "# Requirements: Legacy Utils Decomposition\n\n## User Story\nAs a platform maintainer, I want shared date, currency, and hashing helpers split into focused typed modules, so that developers stop duplicating broken utility functions from `megaUtils.ts`.\n\n## Acceptance Criteria (EARS)\n- **WHEN** application modules format currency or dates, **THE SYSTEM SHALL** import domain-typed helpers (`src/lib/date.ts`, `src/lib/currency.ts`) instead of `megaUtils.ts`.\n- **IF** an invalid date string or negative currency scale is provided, **THEN THE SYSTEM SHALL** throw a typed `FormatValidationError` rather than returning `NaN`.\n- **WHEN** dead-code analysis runs across `src/`, **THE SYSTEM SHALL** retain zero unreferenced legacy exports from `megaUtils.ts`.",
+        "designMd": "# Design: Domain-Scoped Micro-Utilities\n\n## Current Bottleneck\n`src/common/megaUtils.ts` (1,420 LOC, 1 test) accumulates 27 stale FIXME blocks and three conflicting timezone helpers.\n\n## Target Module Boundaries\nDecompose into tree-shakeable modules (`src/lib/date.ts`, `src/lib/currency.ts`, `src/lib/cryptoHash.ts`) while keeping thin deprecated re-exports in `megaUtils.ts` during phased migration.\n\n```ts\nexport interface CurrencyFormatOptions {\n  currency: \"USD\" | \"EUR\" | \"GBP\";\n  locale?: string;\n}\n\nexport declare function formatMinorUnits(cents: number, opts: CurrencyFormatOptions): string;\n```",
+        "tasksMd": "# Tasks\n\n- [ ] 1. Add characterization unit tests for all active currency, timezone, and hash helpers.\n- [ ] 2. Extract focused modules `src/lib/date.ts`, `src/lib/currency.ts`, and `src/lib/cryptoHash.ts`.\n- [ ] 3. Replace callers across `src/` with direct imports and leave thin compatibility re-exports.\n- [ ] 4. Prune unreferenced dead helpers and resolve the 27 stale FIXME blocks."
+      }
+    }
+  ],
+  "corridors": [
+    {
+      "id": "c-1",
+      "source": "room-login",
+      "target": "room-rbac",
+      "bidirectionalCircular": false
+    },
+    {
+      "id": "c-2",
+      "source": "room-rbac",
+      "target": "room-order",
+      "bidirectionalCircular": false
+    },
+    {
+      "id": "c-3",
+      "source": "room-payment",
+      "target": "room-order",
+      "bidirectionalCircular": true
+    },
+    {
+      "id": "c-4",
+      "source": "room-payment",
+      "target": "room-notify",
+      "bidirectionalCircular": false
+    },
+    {
+      "id": "c-5",
+      "source": "room-order",
+      "target": "room-utils",
+      "bidirectionalCircular": false
+    }
+  ]
+}

@@ -1,0 +1,311 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+:root {
+  --bg-abyss: #090812;
+  --bg-panel: rgba(18, 15, 31, 0.88);
+  --wing-surface: rgba(19, 17, 34, 0.72);
+  --wing-border: rgba(139, 92, 246, 0.36);
+  --room-haunted: #1a1028;
+  --room-haunted-border: #9333ea;
+  --room-lit: #1f1912;
+  --room-lit-border: #f59e0b;
+  --room-pr-alert: #2a0e17;
+  --room-pr-border: #f43f5e;
+  --corridor-normal: rgba(217, 119, 6, 0.65);
+  --corridor-deadlock: #ef4444;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --accent-purple: #a855f7;
+  --accent-amber: #fbbf24;
+  --accent-crimson: #ef4444;
+  --mx: 50vw;
+  --my: 50vh;
+}
+
+@theme inline {
+  --color-background: var(--bg-abyss);
+  --color-foreground: var(--text-main);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--bg-abyss);
+  color: var(--text-main);
+  font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+}
+
+.castle-blueprint-bg {
+  background-color: var(--bg-abyss);
+  background-image:
+    radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(88, 28, 135, 0.1) 0%, rgba(9, 8, 18, 0.96) 100%);
+  background-size: 28px 28px, 100% 100%;
+}
+
+/* Spotlight Mask */
+.spotlight-mask {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  background: radial-gradient(
+    280px circle at var(--mx) var(--my),
+    transparent 0%,
+    rgba(7, 6, 14, 0.45) 58%,
+    rgba(7, 6, 14, 0.74) 100%
+  );
+  transition: opacity 0.35s ease;
+}
+
+.spotlight-mask.off {
+  opacity: 0;
+}
+
+/* Corridor Animations */
+@keyframes flowDash {
+  to {
+    stroke-dashoffset: -120;
+  }
+}
+
+@keyframes flowDashFast {
+  to {
+    stroke-dashoffset: -26;
+  }
+}
+
+.corridor-path-normal {
+  stroke: var(--corridor-normal);
+  stroke-width: 2.2px;
+  stroke-dasharray: 6 5;
+  animation: flowDash 14s linear infinite;
+  transition: stroke 0.45s ease, stroke-width 0.45s ease, filter 0.45s ease;
+}
+
+.corridor-path-deadlock {
+  stroke: var(--corridor-deadlock);
+  stroke-width: 3.2px;
+  stroke-dasharray: 8 5;
+  filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.78));
+  animation: flowDashFast 1.15s linear infinite;
+  transition: stroke 0.45s ease, stroke-width 0.45s ease, filter 0.45s ease;
+}
+
+/* Room State Animations */
+@keyframes hauntedPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 20px rgba(168, 85, 247, 0.24);
+  }
+  50% {
+    box-shadow: 0 0 32px rgba(168, 85, 247, 0.48);
+  }
+}
+
+@keyframes prPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 18px rgba(244, 63, 94, 0.36);
+  }
+  50% {
+    box-shadow: 0 0 34px rgba(244, 63, 94, 0.76);
+  }
+}
+
+@keyframes ghostBob {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(5deg);
+  }
+}
+
+@keyframes ghostVanish {
+  0% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+@keyframes candleFlicker {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.55));
+  }
+  50% {
+    transform: scale(1.08);
+    filter: drop-shadow(0 0 12px rgba(251, 191, 36, 0.85));
+  }
+}
+
+@keyframes purifyRing {
+  0% {
+    transform: scale(0.82);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1.48);
+    opacity: 0;
+  }
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes stardustFall {
+  0% {
+    transform: translate3d(0, -12vh, 0) rotate(0deg) scale(0.6);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.95;
+  }
+  85% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(var(--drift, 24px), 108vh, 0) rotate(360deg) scale(1.1);
+    opacity: 0;
+  }
+}
+
+.room-haunted {
+  background-color: var(--room-haunted);
+  border: 1.5px solid var(--room-haunted-border);
+  animation: hauntedPulse 3s ease-in-out infinite;
+}
+
+.room-lit {
+  background-color: var(--room-lit);
+  border: 1.5px solid var(--room-lit-border);
+  box-shadow: 0 0 26px rgba(245, 158, 11, 0.24);
+}
+
+.room-pr-alert {
+  background-color: var(--room-pr-alert);
+  border: 2px solid var(--room-pr-border);
+  animation: prPulse 1.3s ease-in-out infinite;
+}
+
+.animate-ghost-bob {
+  animation: ghostBob 3s ease-in-out infinite;
+}
+
+.animate-ghost-vanish {
+  animation: ghostVanish 0.45s cubic-bezier(0.55, 0.06, 0.68, 0.19) forwards;
+}
+
+.animate-candle-flicker {
+  animation: candleFlicker 2.4s ease-in-out infinite;
+}
+
+.animate-purify-ring {
+  animation: purifyRing 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-pop-in {
+  animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.stardust-particle {
+  animation: stardustFall var(--duration, 4.5s) linear var(--delay, 0s) infinite;
+}
+
+/* React Flow Gothic Overrides */
+.react-flow {
+  background: transparent !important;
+}
+
+.react-flow__node {
+  background: transparent;
+  border: none;
+  padding: 0;
+  box-shadow: none;
+}
+
+.react-flow__node-wing {
+  z-index: 1 !important;
+}
+
+.react-flow__node-room {
+  z-index: 10 !important;
+}
+
+.react-flow__edges {
+  z-index: 5 !important;
+}
+
+.react-flow__edge-labels {
+  z-index: 15 !important;
+}
+
+.react-flow__minimap {
+  background-color: rgba(12, 10, 22, 0.92) !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.6) !important;
+  overflow: hidden;
+}
+
+.react-flow__controls {
+  background: rgba(18, 15, 31, 0.88) !important;
+  border: 1px solid rgba(148, 163, 184, 0.2) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45) !important;
+  overflow: hidden;
+}
+
+.react-flow__controls-button {
+  background: transparent !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+  fill: #cbd5e1 !important;
+  color: #cbd5e1 !important;
+}
+
+.react-flow__controls-button:hover {
+  background: rgba(124, 58, 237, 0.22) !important;
+  fill: #fef3c7 !important;
+  color: #fef3c7 !important;
+}
+
+/* Dark thin scrollbar for Markdown spec viewer */
+.spec-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.spec-scrollbar::-webkit-scrollbar-track {
+  background: rgba(9, 8, 18, 0.6);
+}
+
+.spec-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(139, 92, 246, 0.35);
+  border-radius: 999px;
+}
+
+.spec-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(168, 85, 247, 0.55);
+}
