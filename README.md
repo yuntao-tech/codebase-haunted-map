@@ -8,7 +8,7 @@
 [![Zero-Auth · No-Clone](https://img.shields.io/badge/Experience-Zero--Auth%20%C2%B7%20No--Clone-10b981?style=for-the-badge)](#-quick-start-macos-zsh--linux)
 
 - **Live Demo:** https://codebase-haunted-map-280172256229.us-central1.run.app (Google Cloud Run · `us-central1`)
-- **2-Min Demo Video:** `[YouTube Public URL — update after upload]`
+- **2-Min Demo Video:** https://youtu.be/i0BEdG3Y_Ko
 - **Kiro Workflow Artifacts:** [`/.kiro/steering`](./.kiro/steering) · [`/.kiro/specs`](./.kiro/specs) · [`/.kiro/hooks`](./.kiro/hooks)
 
 ---
